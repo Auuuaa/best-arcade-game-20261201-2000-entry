@@ -36,10 +36,17 @@ const caps: DossierCaps = {
 };
 
 function copyTree() {
-  // Clear the output first: a stale screenshot from an earlier run would make
-  // the two grader runs differ. Both runs then write exactly these files.
-  rmSync(outDir, { recursive: true, force: true });
+  // Clear the output directory's contents, but never the directory itself:
+  // /output can be a mount point that the program may not remove, rename,
+  // recreate or chmod, so deleting the directory fails with EACCES and the
+  // run exits 1. Removing each entry inside it instead leaves a clean
+  // directory, and both grader runs then write exactly these files. A stale
+  // screenshot left behind by an earlier run is removed the same way, so a
+  // second run into a non-empty directory still ends with exactly 4 shots.
   mkdirSync(outDir, { recursive: true });
+  for (const entry of readdirSync(outDir, { withFileTypes: true })) {
+    rmSync(join(outDir, entry.name), { recursive: true, force: true });
+  }
   cpSync(join(here, 'game'), join(outDir, 'game'), { recursive: true });
   mkdirSync(join(outDir, 'screenshots'), { recursive: true });
   if (existsSync(join(here, 'screenshots'))) {
